@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/env.dart';
 import '../profile/user_profile.dart';
+import 'providers/sync_provider.dart';
+import 'widgets/announcement_form_sheet.dart';
 
-class SmartRtHomeScreen extends StatefulWidget {
+class SmartRtHomeScreen extends ConsumerStatefulWidget {
   final UserProfile profile;
 
   const SmartRtHomeScreen({super.key, required this.profile});
 
   @override
-  State<SmartRtHomeScreen> createState() => _SmartRtHomeScreenState();
+  ConsumerState<SmartRtHomeScreen> createState() => _SmartRtHomeScreenState();
 }
 
-class _SmartRtHomeScreenState extends State<SmartRtHomeScreen> {
+class _SmartRtHomeScreenState extends ConsumerState<SmartRtHomeScreen> {
   int _tabIndex = 0;
 
   // Navigation destinations based on role
@@ -94,44 +97,145 @@ class _SmartRtHomeScreenState extends State<SmartRtHomeScreen> {
     );
   }
 
+  // ----- Beranda -----
   Widget _buildBeranda() {
-    return Padding(
-      padding: const EdgeInsets.all(16),
+    if (!AppEnv.isConfigured) {
+      return _buildSetupCard();
+    }
+
+    final syncState = ref.watch(syncStateProvider(widget.profile.rtId));
+    final canManage = widget.profile.canManageAnnouncements;
+
+    return RefreshIndicator(
+      onRefresh: () =>
+          ref.read(syncStateProvider(widget.profile.rtId).notifier).refresh(),
       child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
         children: [
+          // Sync status indicator
           Card(
             child: ListTile(
-              leading: const Icon(Icons.person_outline),
-              title: const Text('Profil Pengguna'),
-              subtitle: Text('Peran: ${widget.profile.role}\nRT: ${widget.profile.rtId}'),
-              isThreeLine: true,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.sync),
-              title: const Text('Sinkronisasi Real-Time & Offline-First'),
+              leading: Icon(
+                syncState.isSyncing ? Icons.sync : Icons.check_circle_outline,
+                color: syncState.error != null
+                    ? Theme.of(context).colorScheme.error
+                    : null,
+              ),
+              title: Text(
+                syncState.isSyncing ? 'Menyinkronkan...' : 'Sinkronisasi',
+              ),
               subtitle: Text(
-                AppEnv.isConfigured
-                    ? 'Terhubung ke Supabase Realtime + Delta Sync.'
-                    : 'Jalankan dengan --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=... untuk mengaktifkan Auto-Sync.',
+                syncState.error != null
+                    ? syncState.error!
+                    : syncState.lastSyncAt != null
+                        ? 'Terakhir: ${syncState.lastSyncAt!.toLocal().toString()}'
+                        : 'Belum ada sinkronisasi',
               ),
             ),
           ),
           const SizedBox(height: 12),
-          const Card(
-            child: ListTile(
-              leading: Icon(Icons.campaign_outlined),
-              title: Text('Modul MVP Siap Kembang'),
-              subtitle: Text('Pengumuman Real-Time, Transparansi Kas RT, Iuran Bulanan, Surat Pengantar, & Aduan Warga.'),
+
+          // Create announcement button for authorized roles
+          if (canManage) ...[
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.icon(
+                onPressed: _showCreateAnnouncementSheet,
+                icon: const Icon(Icons.add),
+                label: const Text('Buat Pengumuman'),
+              ),
             ),
-          ),
+            const SizedBox(height: 8),
+          ],
+
+          // Announcement list or empty state
+          if (syncState.announcements.isEmpty) ...[
+            const SizedBox(height: 40),
+            Center(
+              child: Text(
+                'Belum ada pengumuman.',
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+            ),
+          ] else ...[
+            ...syncState.announcements
+                .map((ann) => _buildAnnouncementTile(ann, canManage)),
+          ],
         ],
       ),
     );
   }
 
+  Widget _buildSetupCard() {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Card(
+        child: ListTile(
+          leading: const Icon(Icons.cloud_off),
+          title: const Text('Mode Setup'),
+          subtitle: const Text(
+            'Jalankan dengan --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=... untuk mengaktifkan Auto-Sync.',
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAnnouncementTile(Announcement ann, bool canManage) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        leading: Icon(
+          ann.isPinned ? Icons.push_pin : Icons.campaign_outlined,
+          color: ann.isPinned ? Theme.of(context).colorScheme.primary : null,
+        ),
+        title: Text(ann.title),
+        subtitle: Text(
+          ann.body,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: canManage
+            ? IconButton(
+                icon: Icon(
+                  ann.isPinned ? Icons.push_pin : Icons.push_pin_outlined,
+                ),
+                tooltip: ann.isPinned ? 'Lepas pin' : 'Pin',
+                onPressed: () {
+                  ref
+                      .read(syncStateProvider(widget.profile.rtId).notifier)
+                      .togglePin(ann.id, ann.isPinned);
+                },
+              )
+            : null,
+      ),
+    );
+  }
+
+  void _showCreateAnnouncementSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => AnnouncementFormSheet(
+        onSubmit: ({
+          required String title,
+          required String body,
+          required bool isPinned,
+        }) async {
+          await ref
+              .read(syncStateProvider(widget.profile.rtId).notifier)
+              .createAnnouncement(
+                title: title,
+                body: body,
+                isPinned: isPinned,
+              );
+        },
+      ),
+    );
+  }
+
+  // ----- Iuran & Kas -----
   Widget _buildIuranKas() {
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -167,6 +271,7 @@ class _SmartRtHomeScreenState extends State<SmartRtHomeScreen> {
     );
   }
 
+  // ----- Surat -----
   Widget _buildSurat() {
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -194,6 +299,7 @@ class _SmartRtHomeScreenState extends State<SmartRtHomeScreen> {
     );
   }
 
+  // ----- Laporan -----
   Widget _buildLaporan() {
     return Padding(
       padding: const EdgeInsets.all(16),

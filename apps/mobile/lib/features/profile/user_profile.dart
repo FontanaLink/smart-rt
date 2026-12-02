@@ -15,7 +15,13 @@ class UserProfile {
   });
 
   bool get isPengurus =>
-      role == 'sekretaris' || role == 'bendahara' || role == 'ketua_rt' || role == 'super_admin';
+      role == 'sekretaris' ||
+      role == 'bendahara' ||
+      role == 'ketua_rt' ||
+      role == 'super_admin';
+
+  bool get canManageAnnouncements =>
+      role == 'sekretaris' || role == 'ketua_rt' || role == 'super_admin';
 
   factory UserProfile.fromMap(Map<String, dynamic> map) {
     return UserProfile(

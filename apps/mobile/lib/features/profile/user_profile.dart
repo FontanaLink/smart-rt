@@ -23,6 +23,9 @@ class UserProfile {
   bool get canManageAnnouncements =>
       role == 'sekretaris' || role == 'ketua_rt' || role == 'super_admin';
 
+  bool get canManageFinance =>
+      role == 'bendahara' || role == 'ketua_rt' || role == 'super_admin';
+
   factory UserProfile.fromMap(Map<String, dynamic> map) {
     return UserProfile(
       id: map['id'] as String,

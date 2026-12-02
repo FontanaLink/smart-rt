@@ -5,11 +5,11 @@
   "lifecycleStage": "BUILD_UNAVAILABLE",
   "releaseClassification": "PROTOTYPE",
   "buildStatus": "BUILD_UNAVAILABLE",
-  "lastUpdated": "2026-12-02T12:26:51.083Z",
+  "lastUpdated": "2026-12-02T12:37:14.575Z",
   "qaEvidencePath": "C:\\AndroidAgentStudio\\logs\\SMARTRT_QA_EVIDENCE_2.json",
   "buildEvidencePath": "C:\\AndroidAgentStudio\\logs\\SMARTRT_BUILD_EVIDENCE_2.json",
   "buildLogPath": "C:\\AndroidAgentStudio\\logs\\SMARTRT_MONOREPO_GUIDE_2.log",
-  "lastBackupId": "SMARTRT_1796214410942",
+  "lastBackupId": "SMARTRT_1796215034389",
   "files": [
     "apps/mobile/lib/core/app_version_checker.dart",
     "apps/mobile/lib/core/env.dart",
@@ -17,12 +17,14 @@
     "apps/mobile/lib/core/sync_engine.dart",
     "apps/mobile/lib/features/auth/login_screen.dart",
     "apps/mobile/lib/features/dashboard/home_screen.dart",
+    "apps/mobile/lib/features/dashboard/providers/sync_provider.dart",
+    "apps/mobile/lib/features/dashboard/widgets/announcement_form_sheet.dart",
     "apps/mobile/lib/features/profile/user_profile.dart",
     "apps/mobile/lib/main.dart",
     "apps/mobile/web/manifest.json",
     "supabase/functions/notify-rt-update/index.ts",
-    "apps/mobile/lib/features/dashboard/providers/sync_provider.dart",
-    "apps/mobile/lib/features/dashboard/widgets/announcement_form_sheet.dart",
-    "apps/mobile/pubspec.yaml"
+    "apps/mobile/lib/features/finance/finance_models.dart",
+    "apps/mobile/lib/features/finance/iuran_kas_tab.dart",
+    "supabase/migrations/002_payment_security_hardening.sql"
   ]
 }

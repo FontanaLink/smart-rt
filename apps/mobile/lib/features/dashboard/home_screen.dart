@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/env.dart';
+import '../finance/iuran_kas_tab.dart';
 import '../profile/user_profile.dart';
 import 'providers/sync_provider.dart';
 import 'widgets/announcement_form_sheet.dart';
@@ -237,38 +238,7 @@ class _SmartRtHomeScreenState extends ConsumerState<SmartRtHomeScreen> {
 
   // ----- Iuran & Kas -----
   Widget _buildIuranKas() {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: ListView(
-        children: [
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.account_balance_wallet_outlined),
-              title: const Text('Iuran Bulanan'),
-              subtitle: const Text('Status iuran per KK dan riwayat pembayaran'),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.receipt_long),
-              title: const Text('Transparansi Kas RT'),
-              subtitle: const Text('Saldo kas terakhir dan mutasi transaksi'),
-            ),
-          ),
-          if (widget.profile.isPengurus) ...[
-            const SizedBox(height: 12),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.verified_user),
-                title: const Text('Verifikasi Pembayaran'),
-                subtitle: const Text('Setujui atau tolak bukti transfer warga'),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
+    return IuranKasTab(profile: widget.profile);
   }
 
   // ----- Surat -----

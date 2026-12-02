@@ -12,7 +12,9 @@ class Announcement {
   final String rtId;
   final String title;
   final String body;
+  final String category;
   final bool isPinned;
+  final DateTime? publishedAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final DateTime? deletedAt;
@@ -22,7 +24,9 @@ class Announcement {
     required this.rtId,
     required this.title,
     required this.body,
+    this.category = 'Umum',
     required this.isPinned,
+    this.publishedAt,
     this.createdAt,
     this.updatedAt,
     this.deletedAt,
@@ -34,15 +38,21 @@ class Announcement {
       rtId: map['rt_id'] as String,
       title: map['title'] as String,
       body: map['body'] as String? ?? '',
+      category: (map['category'] ?? 'Umum').toString(),
       isPinned: map['is_pinned'] as bool? ?? false,
+      publishedAt: map['published_at'] != null
+          ? DateTime.tryParse(map['published_at'].toString())
+          : (map['created_at'] != null
+              ? DateTime.tryParse(map['created_at'].toString())
+              : null),
       createdAt: map['created_at'] != null
-          ? DateTime.tryParse(map['created_at'] as String)
+          ? DateTime.tryParse(map['created_at'].toString())
           : null,
       updatedAt: map['updated_at'] != null
-          ? DateTime.tryParse(map['updated_at'] as String)
+          ? DateTime.tryParse(map['updated_at'].toString())
           : null,
       deletedAt: map['deleted_at'] != null
-          ? DateTime.tryParse(map['deleted_at'] as String)
+          ? DateTime.tryParse(map['deleted_at'].toString())
           : null,
     );
   }
@@ -141,8 +151,8 @@ class SyncNotifier extends StateNotifier<SyncState> {
         .toList()
       ..sort((a, b) {
         if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
-        return (b.createdAt ?? DateTime(0))
-            .compareTo(a.createdAt ?? DateTime(0));
+        return (b.publishedAt ?? b.createdAt ?? DateTime(0))
+            .compareTo(a.publishedAt ?? a.createdAt ?? DateTime(0));
       });
 
     // 2. Dues Bills
@@ -245,6 +255,7 @@ class SyncNotifier extends StateNotifier<SyncState> {
   Future<void> createAnnouncement({
     required String title,
     required String body,
+    required String category,
     bool isPinned = false,
   }) async {
     state = state.copyWith(isSyncing: true, error: null);
@@ -257,8 +268,11 @@ class SyncNotifier extends StateNotifier<SyncState> {
         'rt_id': rtId,
         'title': title,
         'body': body,
+        'category': category,
         'is_pinned': isPinned,
         'created_by': userId,
+        // published_at defaults to now() on DB level; optionally set here:
+        // 'published_at': DateTime.now().toUtc().toIso8601String(),
       });
       await refresh();
     } catch (e) {
@@ -282,6 +296,24 @@ class SyncNotifier extends StateNotifier<SyncState> {
       state = state.copyWith(
         isSyncing: false,
         error: 'Gagal pin/unpin: $e',
+      );
+    }
+  }
+
+  Future<void> deleteAnnouncement(String announcementId) async {
+    state = state.copyWith(isSyncing: true, error: null);
+    try {
+      // Soft delete: set deleted_at
+      await _client
+          .from('announcements')
+          .update({'deleted_at': DateTime.now().toUtc().toIso8601String()})
+          .eq('id', announcementId)
+          .eq('rt_id', rtId);
+      await refresh();
+    } catch (e) {
+      state = state.copyWith(
+        isSyncing: false,
+        error: 'Gagal menghapus pengumuman: $e',
       );
     }
   }

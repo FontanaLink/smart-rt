@@ -5,11 +5,11 @@
   "lifecycleStage": "BUILD_UNAVAILABLE",
   "releaseClassification": "PROTOTYPE",
   "buildStatus": "BUILD_UNAVAILABLE",
-  "lastUpdated": "2026-12-02T13:25:17.354Z",
+  "lastUpdated": "2026-12-02T13:27:34.881Z",
   "qaEvidencePath": "C:\\AndroidAgentStudio\\logs\\SMARTRT_QA_EVIDENCE_1.json",
   "buildEvidencePath": "C:\\AndroidAgentStudio\\logs\\SMARTRT_BUILD_EVIDENCE_1.json",
   "buildLogPath": "C:\\AndroidAgentStudio\\logs\\SMARTRT_MONOREPO_GUIDE_1.log",
-  "lastBackupId": "SMARTRT_1796217917158",
+  "lastBackupId": "SMARTRT_1796218054612",
   "files": [
     "apps/mobile/lib/core/app_version_checker.dart",
     "apps/mobile/lib/core/env.dart",

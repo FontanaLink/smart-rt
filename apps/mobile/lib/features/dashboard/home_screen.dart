@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/env.dart';
+import '../finance/finance_models.dart' show formatShortDate;
 import '../finance/iuran_kas_tab.dart';
 import '../letters/surat_tab.dart';
 import '../profile/user_profile.dart';
@@ -142,7 +143,7 @@ class _SmartRtHomeScreenState extends ConsumerState<SmartRtHomeScreen> {
                 syncState.error != null
                     ? syncState.error!
                     : syncState.lastSyncAt != null
-                        ? 'Terakhir: ${syncState.lastSyncAt!.toLocal().toString()}'
+                        ? 'Terakhir: ${formatShortDate(syncState.lastSyncAt)}'
                         : 'Belum ada sinkronisasi',
               ),
             ),
@@ -348,34 +349,148 @@ class _SmartRtHomeScreenState extends ConsumerState<SmartRtHomeScreen> {
   }
 
   Widget _buildAnnouncementTile(Announcement ann, bool canManage) {
+    final theme = Theme.of(context);
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: Icon(
-          ann.isPinned ? Icons.push_pin : Icons.campaign_outlined,
-          color: ann.isPinned ? Theme.of(context).colorScheme.primary : null,
-        ),
-        title: Text(ann.title),
-        subtitle: Text(
-          ann.body,
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
-        ),
-        trailing: canManage
-            ? IconButton(
-                icon: Icon(
-                  ann.isPinned ? Icons.push_pin : Icons.push_pin_outlined,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (ann.category.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 12, right: 12),
+                child: Icon(
+                  Icons.label_outline,
+                  size: 20,
+                  color: theme.colorScheme.primary,
                 ),
-                tooltip: ann.isPinned ? 'Lepas pin' : 'Pin',
-                onPressed: () {
-                  ref
-                      .read(syncStateProvider(widget.profile.rtId).notifier)
-                      .togglePin(ann.id, ann.isPinned);
-                },
-              )
-            : null,
+              ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          ann.title,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      if (ann.isPinned)
+                        Icon(
+                          Icons.push_pin,
+                          size: 18,
+                          color: theme.colorScheme.primary,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    ann.body,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      if (ann.category.isNotEmpty) ...[
+                        Text(
+                          ann.category,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Text(
+                        'Dipublikasikan: ${formatShortDate(ann.publishedAt ?? ann.createdAt)}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (canManage)
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    icon: Icon(
+                      ann.isPinned ? Icons.push_pin : Icons.push_pin_outlined,
+                      size: 20,
+                    ),
+                    tooltip: ann.isPinned ? 'Lepas pin' : 'Pin',
+                    onPressed: () {
+                      ref
+                          .read(syncStateProvider(widget.profile.rtId).notifier)
+                          .togglePin(ann.id, ann.isPinned);
+                    },
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline, size: 20),
+                    tooltip: 'Hapus',
+                    onPressed: () => _confirmDeleteAnnouncement(ann),
+                  ),
+                ],
+              ),
+          ],
+        ),
       ),
     );
+  }
+
+  Future<void> _confirmDeleteAnnouncement(Announcement ann) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Pengumuman'),
+        content: Text(
+          'Apakah Anda yakin ingin menghapus pengumuman "${ann.title}"?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      try {
+        await ref
+            .read(syncStateProvider(widget.profile.rtId).notifier)
+            .deleteAnnouncement(ann.id);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Pengumuman dihapus.')),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Gagal menghapus: $e')),
+          );
+        }
+      }
+    }
   }
 
   void _showCreateAnnouncementSheet() {
@@ -386,6 +501,7 @@ class _SmartRtHomeScreenState extends ConsumerState<SmartRtHomeScreen> {
         onSubmit: ({
           required String title,
           required String body,
+          required String category,
           required bool isPinned,
         }) async {
           await ref
@@ -393,6 +509,7 @@ class _SmartRtHomeScreenState extends ConsumerState<SmartRtHomeScreen> {
               .createAnnouncement(
                 title: title,
                 body: body,
+                category: category,
                 isPinned: isPinned,
               );
         },

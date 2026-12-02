@@ -4,6 +4,7 @@ class AnnouncementFormSheet extends StatefulWidget {
   final Future<void> Function({
     required String title,
     required String body,
+    required String category,
     required bool isPinned,
   }) onSubmit;
 
@@ -17,6 +18,7 @@ class _AnnouncementFormSheetState extends State<AnnouncementFormSheet> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _bodyController = TextEditingController();
+  final _categoryController = TextEditingController(text: 'Umum');
   bool _isPinned = false;
   bool _isSubmitting = false;
 
@@ -24,6 +26,7 @@ class _AnnouncementFormSheetState extends State<AnnouncementFormSheet> {
   void dispose() {
     _titleController.dispose();
     _bodyController.dispose();
+    _categoryController.dispose();
     super.dispose();
   }
 
@@ -34,6 +37,7 @@ class _AnnouncementFormSheetState extends State<AnnouncementFormSheet> {
       await widget.onSubmit(
         title: _titleController.text.trim(),
         body: _bodyController.text.trim(),
+        category: _categoryController.text.trim(),
         isPinned: _isPinned,
       );
       if (mounted) Navigator.of(context).pop();
@@ -89,6 +93,17 @@ class _AnnouncementFormSheetState extends State<AnnouncementFormSheet> {
               maxLines: 4,
               validator: (value) =>
                   value == null || value.trim().isEmpty ? 'Isi wajib diisi' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _categoryController,
+              decoration: const InputDecoration(
+                labelText: 'Kategori',
+                border: OutlineInputBorder(),
+                hintText: 'Contoh: Keamanan, Kebersihan, Acara RT, dll.',
+              ),
+              validator: (value) =>
+                  value == null || value.trim().isEmpty ? 'Kategori wajib diisi' : null,
             ),
             const SizedBox(height: 12),
             SwitchListTile(

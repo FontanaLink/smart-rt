@@ -1,0 +1,25 @@
+{
+  "appName": "SMARTRT",
+  "stack": "monorepo",
+  "mode": "MULTI_FILE",
+  "lifecycleStage": "BUILD_UNAVAILABLE",
+  "releaseClassification": "PROTOTYPE",
+  "buildStatus": "BUILD_UNAVAILABLE",
+  "lastUpdated": "2026-12-02T12:23:55.794Z",
+  "qaEvidencePath": "C:\\AndroidAgentStudio\\logs\\SMARTRT_QA_EVIDENCE_2.json",
+  "buildEvidencePath": "C:\\AndroidAgentStudio\\logs\\SMARTRT_BUILD_EVIDENCE_2.json",
+  "buildLogPath": "C:\\AndroidAgentStudio\\logs\\SMARTRT_MONOREPO_GUIDE_2.log",
+  "lastBackupId": "SMARTRT_1796214235653",
+  "files": [
+    "apps/mobile/lib/core/app_version_checker.dart",
+    "apps/mobile/lib/core/env.dart",
+    "apps/mobile/lib/core/image_compressor.dart",
+    "apps/mobile/lib/core/sync_engine.dart",
+    "apps/mobile/lib/features/dashboard/home_screen.dart",
+    "apps/mobile/lib/main.dart",
+    "apps/mobile/web/manifest.json",
+    "supabase/functions/notify-rt-update/index.ts",
+    "apps/mobile/lib/features/profile/user_profile.dart",
+    "apps/mobile/lib/features/auth/login_screen.dart"
+  ]
+}

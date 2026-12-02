@@ -1,0 +1,20 @@
+name: Keep Supabase Free Tier Alive
+
+on:
+  schedule:
+    # Runs every 3 days at 01:00 UTC (08:00 WIB) to prevent 7-day inactivity pause
+    - cron: '0 1 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lightweight Read Query to app_config
+        run: |
+          curl --fail --silent --show-error \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" \
+            "${{ secrets.SUPABASE_URL }}/rest/v1/app_config?select=latest_version&limit=1"
+          echo ""
+          echo "Supabase keep-alive ping succeeded."

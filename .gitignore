@@ -1,0 +1,23 @@
+# Dependencies & build outputs
+node_modules/
+platforms/
+plugins/
+build/
+.gradle/
+.next/
+dist/
+
+# Secrets, certificates & local properties (P1-06)
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.pem
+*.key
+*.p12
+*.pfx
+local.properties
+credentials.json
+service-account*.json
+*secret*.json

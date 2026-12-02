@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/image_compressor.dart';
 import '../../../core/sync_engine.dart';
 import '../../finance/finance_models.dart';
+import '../../letters/letter_models.dart';
+import '../../reports/report_models.dart';
 
 class Announcement {
   final String id;
@@ -51,6 +53,8 @@ class SyncState {
   final List<DuesBill> duesBills;
   final List<DuesPayment> duesPayments;
   final List<CashLedgerEntry> cashLedger;
+  final List<LetterRequest> letters;
+  final List<CitizenReport> reports;
   final bool isSyncing;
   final DateTime? lastSyncAt;
   final String? error;
@@ -60,6 +64,8 @@ class SyncState {
     this.duesBills = const [],
     this.duesPayments = const [],
     this.cashLedger = const [],
+    this.letters = const [],
+    this.reports = const [],
     this.isSyncing = false,
     this.lastSyncAt,
     this.error,
@@ -73,6 +79,8 @@ class SyncState {
     List<DuesBill>? duesBills,
     List<DuesPayment>? duesPayments,
     List<CashLedgerEntry>? cashLedger,
+    List<LetterRequest>? letters,
+    List<CitizenReport>? reports,
     bool? isSyncing,
     Object? lastSyncAt = _unset,
     Object? error = _unset,
@@ -82,6 +90,8 @@ class SyncState {
       duesBills: duesBills ?? this.duesBills,
       duesPayments: duesPayments ?? this.duesPayments,
       cashLedger: cashLedger ?? this.cashLedger,
+      letters: letters ?? this.letters,
+      reports: reports ?? this.reports,
       isSyncing: isSyncing ?? this.isSyncing,
       lastSyncAt: identical(lastSyncAt, _unset)
           ? this.lastSyncAt
@@ -180,11 +190,43 @@ class SyncNotifier extends StateNotifier<SyncState> {
       ..sort((a, b) => (b.transactionDate ?? b.createdAt ?? DateTime(0))
           .compareTo(a.transactionDate ?? a.createdAt ?? DateTime(0)));
 
+    // 5. Letter Requests
+    final existingLetters = <String, LetterRequest>{
+      for (final l in state.letters) l.id: l,
+    };
+    for (final raw in (delta['letter_requests'] as List? ?? [])) {
+      if (raw is! Map<String, dynamic>) continue;
+      final letter = LetterRequest.fromMap(raw);
+      existingLetters[letter.id] = letter;
+    }
+    final mergedLetters = existingLetters.values
+        .where((l) => l.deletedAt == null)
+        .toList()
+      ..sort((a, b) => (b.createdAt ?? DateTime(0))
+          .compareTo(a.createdAt ?? DateTime(0)));
+
+    // 6. Citizen Reports
+    final existingReports = <String, CitizenReport>{
+      for (final r in state.reports) r.id: r,
+    };
+    for (final raw in (delta['citizen_reports'] as List? ?? [])) {
+      if (raw is! Map<String, dynamic>) continue;
+      final report = CitizenReport.fromMap(raw);
+      existingReports[report.id] = report;
+    }
+    final mergedReports = existingReports.values
+        .where((r) => r.deletedAt == null)
+        .toList()
+      ..sort((a, b) => (b.createdAt ?? DateTime(0))
+          .compareTo(a.createdAt ?? DateTime(0)));
+
     state = state.copyWith(
       announcements: mergedAnn,
       duesBills: mergedBills,
       duesPayments: mergedPayments,
       cashLedger: mergedLedger,
+      letters: mergedLetters,
+      reports: mergedReports,
       isSyncing: false,
       lastSyncAt: DateTime.now(),
       error: null,
@@ -293,9 +335,9 @@ class SyncNotifier extends StateNotifier<SyncState> {
     await refresh();
   }
 
-  /// Resolves a short-lived signed URL (5 min) for a stored proof object.
-  /// Accepts either a raw storage path (preferred) or a legacy full public URL
-  /// (from before the bucket was made private) and extracts the path.
+  /// Resolves a short-lived signed URL (5 min) for a stored object in the
+  /// private `rt-attachments` bucket. Accepts either a raw storage path
+  /// (preferred) or a legacy full public URL and extracts the path.
   Future<String?> getProofSignedUrl(String proofPathOrUrl) async {
     if (proofPathOrUrl.isEmpty) return null;
     var path = proofPathOrUrl;
@@ -303,7 +345,7 @@ class SyncNotifier extends StateNotifier<SyncState> {
     if (proofPathOrUrl.startsWith('http')) {
       final idx = proofPathOrUrl.indexOf(publicMarker);
       if (idx < 0) {
-        // Not our bucket — return untouched to preserve any legitimate legacy usage.
+        // Not our bucket — return untouched to preserve legacy usage.
         return proofPathOrUrl;
       }
       path = proofPathOrUrl.substring(idx + publicMarker.length);
@@ -318,9 +360,7 @@ class SyncNotifier extends StateNotifier<SyncState> {
   }
 
   /// Verifies (approves/rejects) a payment using the atomic RPC
-  /// `verify_dues_payment`. The RPC locks the row, rejects non-pending
-  /// payments, updates bill + inserts cash_ledger in a single transaction,
-  /// and re-derives the ledger amount from `dues_bills.amount` on the server.
+  /// `verify_dues_payment`.
   Future<void> verifyDuesPayment({
     required DuesPayment payment,
     required bool approve,
@@ -370,6 +410,120 @@ class SyncNotifier extends StateNotifier<SyncState> {
     });
 
     await refresh();
+  }
+
+  // ----- Letters ------------------------------------------------------------
+
+  /// Warga submits a new letter request. RLS restricts read to creator for
+  /// warga; pengurus see the whole RT inbox.
+  Future<void> createLetterRequest({
+    required String letterType,
+    required String purpose,
+    String? householdId,
+  }) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw Exception('User tidak terautentikasi');
+    }
+    await _client.from('letter_requests').insert({
+      'rt_id': rtId,
+      if (householdId != null && householdId.isNotEmpty)
+        'household_id': householdId,
+      'letter_type': letterType,
+      'purpose': purpose,
+      'status': 'BARU',
+      'created_by': userId,
+    });
+    await refresh();
+  }
+
+  /// Pengurus updates letter status and (optionally) issues the letter number.
+  Future<void> updateLetterStatus({
+    required String letterId,
+    required String status,
+    String? letterNumber,
+    String? notes,
+  }) async {
+    final updates = <String, dynamic>{'status': status};
+    if (letterNumber != null && letterNumber.trim().isNotEmpty) {
+      updates['letter_number'] = letterNumber.trim();
+    }
+    if (notes != null) {
+      updates['notes'] = notes;
+    }
+    try {
+      await _client
+          .from('letter_requests')
+          .update(updates)
+          .eq('id', letterId)
+          .eq('rt_id', rtId);
+      await refresh();
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
+    }
+  }
+
+  // ----- Citizen Reports ----------------------------------------------------
+
+  /// Warga submits a new report with an optional compressed photo.
+  Future<void> createCitizenReport({
+    required String category,
+    required String title,
+    required String description,
+    Uint8List? photoBytes,
+  }) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw Exception('User tidak terautentikasi');
+    }
+
+    String? photoPath;
+    if (photoBytes != null && photoBytes.isNotEmpty) {
+      final compressed = await RtImageCompressor.compressForUpload(photoBytes);
+      photoPath =
+          '$rtId/reports/${DateTime.now().millisecondsSinceEpoch}.jpg';
+      await _client.storage.from('rt-attachments').uploadBinary(
+            photoPath,
+            compressed,
+            fileOptions: const FileOptions(
+              contentType: 'image/jpeg',
+              upsert: true,
+            ),
+          );
+    }
+
+    await _client.from('citizen_reports').insert({
+      'rt_id': rtId,
+      'category': category,
+      'title': title,
+      'description': description,
+      if (photoPath != null) 'photo_url': photoPath,
+      'status': 'BARU',
+      'created_by': userId,
+    });
+    await refresh();
+  }
+
+  /// Pengurus updates report status (BARU → DIPROSES → SELESAI) + optional note.
+  Future<void> updateReportStatus({
+    required String reportId,
+    required String status,
+    String? notes,
+  }) async {
+    final updates = <String, dynamic>{'status': status};
+    if (notes != null && notes.trim().isNotEmpty) {
+      updates['notes'] = notes.trim();
+    }
+    try {
+      await _client
+          .from('citizen_reports')
+          .update(updates)
+          .eq('id', reportId)
+          .eq('rt_id', rtId);
+      await refresh();
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
+    }
   }
 
   @override

@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/env.dart';
 import '../finance/iuran_kas_tab.dart';
+import '../letters/surat_tab.dart';
 import '../profile/user_profile.dart';
+import '../reports/laporan_tab.dart';
 import 'providers/sync_provider.dart';
 import 'widgets/announcement_form_sheet.dart';
+import 'widgets/app_version_banner.dart';
 
 class SmartRtHomeScreen extends ConsumerStatefulWidget {
   final UserProfile profile;
@@ -19,33 +22,29 @@ class SmartRtHomeScreen extends ConsumerStatefulWidget {
 class _SmartRtHomeScreenState extends ConsumerState<SmartRtHomeScreen> {
   int _tabIndex = 0;
 
-  // Navigation destinations based on role
   List<NavigationDestination> get _destinations {
-    final items = [
-      const NavigationDestination(
+    return const [
+      NavigationDestination(
         icon: Icon(Icons.home_outlined),
         selectedIcon: Icon(Icons.home),
         label: 'Beranda',
       ),
-      const NavigationDestination(
+      NavigationDestination(
         icon: Icon(Icons.account_balance_wallet_outlined),
         selectedIcon: Icon(Icons.account_balance_wallet),
         label: 'Iuran & Kas',
       ),
-      const NavigationDestination(
+      NavigationDestination(
         icon: Icon(Icons.description_outlined),
         selectedIcon: Icon(Icons.description),
         label: 'Surat',
       ),
-      const NavigationDestination(
+      NavigationDestination(
         icon: Icon(Icons.report_problem_outlined),
         selectedIcon: Icon(Icons.report_problem),
         label: 'Laporan',
       ),
     ];
-
-    // All roles access all tabs; pengurus may see additional tabs later
-    return items;
   }
 
   Future<void> _logout() async {
@@ -86,8 +85,8 @@ class _SmartRtHomeScreenState extends ConsumerState<SmartRtHomeScreen> {
         children: [
           _buildBeranda(),
           _buildIuranKas(),
-          _buildSurat(),
-          _buildLaporan(),
+          SuratTab(profile: widget.profile),
+          LaporanTab(profile: widget.profile),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -107,6 +106,11 @@ class _SmartRtHomeScreenState extends ConsumerState<SmartRtHomeScreen> {
     final syncState = ref.watch(syncStateProvider(widget.profile.rtId));
     final canManage = widget.profile.canManageAnnouncements;
 
+    final openLetterCount =
+        syncState.letters.where((l) => l.isPending).length;
+    final openReportCount =
+        syncState.reports.where((r) => r.isOpen).length;
+
     return RefreshIndicator(
       onRefresh: () =>
           ref.read(syncStateProvider(widget.profile.rtId).notifier).refresh(),
@@ -114,6 +118,9 @@ class _SmartRtHomeScreenState extends ConsumerState<SmartRtHomeScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
+          // Auto-update banner (only renders when update is available)
+          const AppVersionBanner(),
+
           // Sync status indicator
           Card(
             child: ListTile(
@@ -134,6 +141,30 @@ class _SmartRtHomeScreenState extends ConsumerState<SmartRtHomeScreen> {
                         : 'Belum ada sinkronisasi',
               ),
             ),
+          ),
+          const SizedBox(height: 12),
+
+          // Quick summary: pending letters & reports
+          Row(
+            children: [
+              Expanded(
+                child: _buildQuickSummary(
+                  icon: Icons.description_outlined,
+                  label: 'Surat Tertunda',
+                  count: openLetterCount,
+                  onTap: () => setState(() => _tabIndex = 2),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildQuickSummary(
+                  icon: Icons.report_problem_outlined,
+                  label: 'Aduan Aktif',
+                  count: openReportCount,
+                  onTap: () => setState(() => _tabIndex = 3),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
 
@@ -164,6 +195,49 @@ class _SmartRtHomeScreenState extends ConsumerState<SmartRtHomeScreen> {
                 .map((ann) => _buildAnnouncementTile(ann, canManage)),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildQuickSummary({
+    required IconData icon,
+    required String label,
+    required int count,
+    required VoidCallback onTap,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Icon(icon, color: scheme.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                    Text(
+                      '$count',
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, size: 20),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -239,60 +313,6 @@ class _SmartRtHomeScreenState extends ConsumerState<SmartRtHomeScreen> {
   // ----- Iuran & Kas -----
   Widget _buildIuranKas() {
     return IuranKasTab(profile: widget.profile);
-  }
-
-  // ----- Surat -----
-  Widget _buildSurat() {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: ListView(
-        children: [
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.description_outlined),
-              title: const Text('Pengajuan Surat Pengantar'),
-              subtitle: const Text('Ajukan surat pengantar RT/RW'),
-            ),
-          ),
-          if (widget.profile.isPengurus) ...[
-            const SizedBox(height: 12),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.fact_check_outlined),
-                title: const Text('Proses Pengajuan'),
-                subtitle: const Text('Setujui, tolak, atau terbitkan nomor surat'),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  // ----- Laporan -----
-  Widget _buildLaporan() {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: ListView(
-        children: [
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.report_problem_outlined),
-              title: const Text('Aduan Warga'),
-              subtitle: const Text('Laporkan masalah atau usulan perbaikan'),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.track_changes),
-              title: const Text('Status Penanganan'),
-              subtitle: const Text('Pantau status aduan Anda'),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 

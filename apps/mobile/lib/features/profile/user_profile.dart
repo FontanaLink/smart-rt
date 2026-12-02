@@ -26,6 +26,13 @@ class UserProfile {
   bool get canManageFinance =>
       role == 'bendahara' || role == 'ketua_rt' || role == 'super_admin';
 
+  /// Sekretaris, Ketua RT, Super Admin can process & issue letter numbers.
+  bool get canProcessLetters =>
+      role == 'sekretaris' || role == 'ketua_rt' || role == 'super_admin';
+
+  /// All pengurus can update citizen report status.
+  bool get canProcessReports => isPengurus;
+
   factory UserProfile.fromMap(Map<String, dynamic> map) {
     return UserProfile(
       id: map['id'] as String,

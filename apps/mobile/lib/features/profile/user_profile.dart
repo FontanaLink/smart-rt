@@ -6,12 +6,16 @@ class UserProfile {
   final String rtId;
   final String? householdId;
   final String role;
+  final String? fullName;
+  final String? rtName;
 
   const UserProfile({
     required this.id,
     required this.rtId,
     this.householdId,
     required this.role,
+    this.fullName,
+    this.rtName,
   });
 
   bool get isPengurus =>
@@ -33,12 +37,24 @@ class UserProfile {
   /// All pengurus can update citizen report status.
   bool get canProcessReports => isPengurus;
 
+  /// Map role to Indonesian label for UI display.
+  String get roleLabel => switch (role) {
+        'warga' => 'Warga',
+        'sekretaris' => 'Sekretaris',
+        'bendahara' => 'Bendahara',
+        'ketua_rt' => 'Ketua RT',
+        'super_admin' => 'Super Admin',
+        _ => role,
+      };
+
   factory UserProfile.fromMap(Map<String, dynamic> map) {
     return UserProfile(
       id: map['id'] as String,
       rtId: map['rt_id'] as String,
       householdId: map['household_id'] as String?,
       role: map['role'] as String,
+      fullName: map['full_name'] as String?,
+      rtName: map['rt_name'] as String?,
     );
   }
 }

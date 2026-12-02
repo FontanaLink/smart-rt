@@ -118,6 +118,11 @@ class _SmartRtHomeScreenState extends ConsumerState<SmartRtHomeScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
+          // Profile summary header with role badge
+          _buildProfileHeader(),
+
+          const SizedBox(height: 12),
+
           // Auto-update banner (only renders when update is available)
           const AppVersionBanner(),
 
@@ -195,6 +200,91 @@ class _SmartRtHomeScreenState extends ConsumerState<SmartRtHomeScreen> {
                 .map((ann) => _buildAnnouncementTile(ann, canManage)),
           ],
         ],
+      ),
+    );
+  }
+
+  // Profile header with name, RT, and role badge
+  Widget _buildProfileHeader() {
+    final profile = widget.profile;
+    final theme = Theme.of(context);
+
+    // Determine role badge color
+    final roleColor = switch (profile.role) {
+      'super_admin' => Colors.purple,
+      'ketua_rt' => Colors.deepOrange,
+      'bendahara' => Colors.teal,
+      'sekretaris' => Colors.blue,
+      _ => Colors.grey,
+    };
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 26,
+              child: profile.fullName != null && profile.fullName!.isNotEmpty
+                  ? Text(
+                      profile.fullName!.substring(0, 1).toUpperCase(),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    )
+                  : const Icon(Icons.person),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    profile.fullName ?? 'Warga RT',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    profile.rtName != null
+                        ? 'RT ${profile.rtId} - ${profile.rtName}'
+                        : 'RT ${profile.rtId}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            // Role badge chip
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: roleColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.badge_outlined,
+                    size: 16,
+                    color: roleColor.shade800,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    profile.roleLabel,
+                    style: TextStyle(
+                      color: roleColor.shade800,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

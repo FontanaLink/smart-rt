@@ -64,13 +64,35 @@ class _AuthGateState extends State<AuthGate> {
 
   Future<UserProfile?> _fetchProfile(String userId) async {
     try {
-      final data = await Supabase.instance.client
+      // 1. Fetch profile row
+      final profile = await Supabase.instance.client
           .from('profiles')
           .select()
           .eq('id', userId)
           .maybeSingle();
-      if (data == null) return null;
-      return UserProfile.fromMap(data);
+      if (profile == null) return null;
+
+      // 2. Fetch RT name from rt_units
+      final rtId = profile['rt_id'] as String?;
+      String? rtName;
+      if (rtId != null && rtId.isNotEmpty) {
+        final rtUnit = await Supabase.instance.client
+            .from('rt_units')
+            .select('name')
+            .eq('id', rtId)
+            .maybeSingle();
+        rtName = rtUnit?['name'] as String?;
+      }
+
+      // 3. Build complete UserProfile
+      return UserProfile(
+        id: profile['id'] as String,
+        rtId: profile['rt_id'] as String,
+        householdId: profile['household_id'] as String?,
+        role: profile['role'] as String,
+        fullName: profile['full_name'] as String?,
+        rtName: rtName,
+      );
     } catch (_) {
       return null;
     }

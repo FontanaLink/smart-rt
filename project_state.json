@@ -5,11 +5,11 @@
   "lifecycleStage": "BUILD_UNAVAILABLE",
   "releaseClassification": "PROTOTYPE",
   "buildStatus": "BUILD_UNAVAILABLE",
-  "lastUpdated": "2026-12-02T12:50:38.167Z",
+  "lastUpdated": "2026-12-02T13:25:17.354Z",
   "qaEvidencePath": "C:\\AndroidAgentStudio\\logs\\SMARTRT_QA_EVIDENCE_1.json",
   "buildEvidencePath": "C:\\AndroidAgentStudio\\logs\\SMARTRT_BUILD_EVIDENCE_1.json",
   "buildLogPath": "C:\\AndroidAgentStudio\\logs\\SMARTRT_MONOREPO_GUIDE_1.log",
-  "lastBackupId": "SMARTRT_1796215837974",
+  "lastBackupId": "SMARTRT_1796217917158",
   "files": [
     "apps/mobile/lib/core/app_version_checker.dart",
     "apps/mobile/lib/core/env.dart",
@@ -19,16 +19,16 @@
     "apps/mobile/lib/features/dashboard/home_screen.dart",
     "apps/mobile/lib/features/dashboard/providers/sync_provider.dart",
     "apps/mobile/lib/features/dashboard/widgets/announcement_form_sheet.dart",
+    "apps/mobile/lib/features/dashboard/widgets/app_version_banner.dart",
     "apps/mobile/lib/features/finance/finance_models.dart",
     "apps/mobile/lib/features/finance/iuran_kas_tab.dart",
+    "apps/mobile/lib/features/letters/letter_models.dart",
+    "apps/mobile/lib/features/letters/surat_tab.dart",
     "apps/mobile/lib/features/profile/user_profile.dart",
+    "apps/mobile/lib/features/reports/laporan_tab.dart",
+    "apps/mobile/lib/features/reports/report_models.dart",
     "apps/mobile/lib/main.dart",
     "apps/mobile/web/manifest.json",
-    "supabase/functions/notify-rt-update/index.ts",
-    "apps/mobile/lib/features/letters/letter_models.dart",
-    "apps/mobile/lib/features/reports/report_models.dart",
-    "apps/mobile/lib/features/letters/surat_tab.dart",
-    "apps/mobile/lib/features/reports/laporan_tab.dart",
-    "apps/mobile/lib/features/dashboard/widgets/app_version_banner.dart"
+    "supabase/functions/notify-rt-update/index.ts"
   ]
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/env.dart';
 import '../dashboard/providers/sync_provider.dart';
@@ -333,7 +333,7 @@ class SuratTab extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
-                  initialValue: letterType,
+                  value: letterType,
                   items: types
                       .map((t) => DropdownMenuItem(value: t, child: Text(t)))
                       .toList(),
@@ -451,7 +451,7 @@ class SuratTab extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${letter.letterType} • ${letter.purpose}',
+                  '${letter.letterType} â€¢ ${letter.purpose}',
                   textAlign: TextAlign.center,
                   style: Theme.of(ctx).textTheme.bodySmall,
                   maxLines: 2,

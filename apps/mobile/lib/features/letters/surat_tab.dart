@@ -21,16 +21,16 @@ class SuratTab extends ConsumerWidget {
     }
 
     final syncState = ref.watch(syncStateProvider(profile.rtId));
-    final canProcess = profile.canProcessLetters;
+    final isPengurus = profile.isPengurus;
+    final canProcessLetters = profile.canProcessLetters;
 
-    final letters = canProcess
+    final letters = isPengurus
         ? syncState.letters
         : syncState.letters
             .where((l) => l.createdBy == profile.id)
             .toList(growable: false);
 
-    final pendingCount =
-        letters.where((l) => l.isPending).length;
+    final pendingCount = letters.where((l) => l.isPending).length;
 
     return Column(
       children: [
@@ -43,13 +43,13 @@ class SuratTab extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      canProcess ? 'Kotak Surat Masuk' : 'Surat Saya',
+                      isPengurus ? 'Kotak Surat Masuk' : 'Surat Saya',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
                     ),
                     Text(
-                      canProcess
+                      isPengurus
                           ? '$pendingCount pengajuan menunggu tindakan'
                           : 'Riwayat pengajuan surat pengantar',
                       style: Theme.of(context).textTheme.bodySmall,
@@ -57,7 +57,7 @@ class SuratTab extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (!canProcess)
+              if (!isPengurus)
                 FilledButton.icon(
                   onPressed: () => _showCreateSuratSheet(context, ref),
                   icon: const Icon(Icons.note_add_outlined),
@@ -71,7 +71,7 @@ class SuratTab extends ConsumerWidget {
             onRefresh: () =>
                 ref.read(syncStateProvider(profile.rtId).notifier).refresh(),
             child: letters.isEmpty
-                ? _buildEmpty(context, canProcess)
+                ? _buildEmpty(context, isPengurus, canProcessLetters)
                 : ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -80,7 +80,7 @@ class SuratTab extends ConsumerWidget {
                       context,
                       ref,
                       letters[i],
-                      canProcess,
+                      canProcessLetters,
                     ),
                   ),
           ),
@@ -89,21 +89,22 @@ class SuratTab extends ConsumerWidget {
     );
   }
 
-  Widget _buildEmpty(BuildContext context, bool canProcess) {
+  Widget _buildEmpty(
+      BuildContext context, bool isPengurus, bool canProcessLetters) {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(24),
       children: [
         const SizedBox(height: 48),
         Icon(
-          Icons.mark_email_read_outlined,
+          isPengurus ? Icons.mark_email_read_outlined : Icons.outbox_outlined,
           size: 56,
           color: Theme.of(context).colorScheme.primary,
         ),
         const SizedBox(height: 12),
         Center(
           child: Text(
-            canProcess
+            isPengurus
                 ? 'Belum ada pengajuan surat dari warga.'
                 : 'Anda belum pernah mengajukan surat.\nTekan tombol Ajukan untuk memulai.',
             textAlign: TextAlign.center,
@@ -118,7 +119,7 @@ class SuratTab extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     LetterRequest letter,
-    bool canProcess,
+    bool canProcessLetters,
   ) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -180,7 +181,7 @@ class SuratTab extends ConsumerWidget {
               'Diajukan: ${formatShortDate(letter.createdAt)}',
               style: Theme.of(context).textTheme.bodySmall,
             ),
-            if (canProcess && letter.isPending) ...[
+            if (canProcessLetters && letter.isPending) ...[
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
@@ -218,7 +219,7 @@ class SuratTab extends ConsumerWidget {
                 ],
               ),
             ],
-            if (canProcess && letter.isApproved) ...[
+            if (canProcessLetters && letter.isApproved) ...[
               const SizedBox(height: 12),
               Align(
                 alignment: Alignment.centerRight,
@@ -352,7 +353,8 @@ class SuratTab extends ConsumerWidget {
                     labelText: 'Keperluan',
                     border: OutlineInputBorder(),
                     alignLabelWithHint: true,
-                    hintText: 'Contoh: pengajuan beasiswa anak, pembuatan SKCK, dll.',
+                    hintText:
+                        'Contoh: pengajuan beasiswa anak, pembuatan SKCK, dll.',
                   ),
                   validator: (v) => (v == null || v.trim().isEmpty)
                       ? 'Keperluan wajib diisi'

@@ -9,7 +9,7 @@ class LetterRequest {
   final String purpose;
   final String status; // BARU, DIPROSES, DISETUJUI, DITOLAK, SELESAI
   final String? letterNumber;
-  final String? notes;
+  final String? notes; // maps to admin_notes column in DB
   final String? createdBy;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -54,7 +54,7 @@ class LetterRequest {
       purpose: (map['purpose'] ?? map['keperluan'] ?? '').toString(),
       status: ((map['status'] ?? 'BARU').toString()).toUpperCase(),
       letterNumber: map['letter_number']?.toString(),
-      notes: map['notes']?.toString(),
+      notes: (map['admin_notes'] ?? map['notes'])?.toString(),
       createdBy: map['created_by']?.toString(),
       createdAt: map['created_at'] != null
           ? DateTime.tryParse(map['created_at'].toString())

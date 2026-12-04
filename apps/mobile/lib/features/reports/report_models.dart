@@ -9,7 +9,7 @@ class CitizenReport {
   final String description;
   final String? photoUrl; // storage path in `rt-attachments`
   final String status; // BARU, DIPROSES, SELESAI
-  final String? notes;
+  final String? notes; // maps to resolution_note column in DB
   final String? createdBy;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -48,9 +48,10 @@ class CitizenReport {
       title: (map['title'] ?? '').toString(),
       description:
           (map['description'] ?? map['body'] ?? '').toString(),
-      photoUrl: (map['photo_url'] ?? map['attachment_url'])?.toString(),
+      photoUrl: (map['photo_path'] ?? map['photo_url'] ?? map['attachment_url'])
+          ?.toString(),
       status: ((map['status'] ?? 'BARU').toString()).toUpperCase(),
-      notes: map['notes']?.toString(),
+      notes: (map['resolution_note'] ?? map['notes'])?.toString(),
       createdBy: map['created_by']?.toString(),
       createdAt: map['created_at'] != null
           ? DateTime.tryParse(map['created_at'].toString())

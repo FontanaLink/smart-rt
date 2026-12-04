@@ -481,7 +481,7 @@ class SyncNotifier extends StateNotifier<SyncState> {
       updates['letter_number'] = letterNumber.trim();
     }
     if (notes != null) {
-      updates['notes'] = notes;
+      updates['admin_notes'] = notes;
     }
     try {
       await _client
@@ -529,7 +529,7 @@ class SyncNotifier extends StateNotifier<SyncState> {
       'category': category,
       'title': title,
       'description': description,
-      if (photoPath != null) 'photo_url': photoPath,
+      if (photoPath != null) 'photo_path': photoPath,
       'status': 'BARU',
       'created_by': userId,
     });
@@ -544,7 +544,7 @@ class SyncNotifier extends StateNotifier<SyncState> {
   }) async {
     final updates = <String, dynamic>{'status': status};
     if (notes != null && notes.trim().isNotEmpty) {
-      updates['notes'] = notes.trim();
+      updates['resolution_note'] = notes.trim();
     }
     try {
       await _client

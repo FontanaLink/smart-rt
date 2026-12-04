@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/env.dart';
@@ -214,7 +214,7 @@ class _SmartRtHomeScreenState extends ConsumerState<SmartRtHomeScreen> {
     final roleColor = switch (profile.role) {
       'super_admin' => Colors.purple,
       'ketua_rt' => Colors.deepOrange,
-      'bendahara' => Colors.teal,
+      'bendahara' => Colors.cyanAccent,
       'sekretaris' => Colors.blue,
       _ => Colors.grey,
     };

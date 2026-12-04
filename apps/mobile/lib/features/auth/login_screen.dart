@@ -1,695 +1,521 @@
+﻿import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        backgroundColor: const Color(0xFF090D16),
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          title: const Text(
-            'SMART RT',
-            style: TextStyle(
-              color: Color(0xFF00E5FF),
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          centerTitle: true,
-          bottom: const TabBar(
-            labelColor: Color(0xFF00E5FF),
-            unselectedLabelColor: Colors.white54,
-            indicatorColor: Color(0xFF00FFA3),
-            indicatorWeight: 3,
-            tabs: [
-              Tab(text: 'Masuk'),
-              Tab(text: 'Daftar Akun'),
-            ],
-          ),
-        ),
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: TabBarView(
-                  children: [
-                    _SignInForm(),
-                    _SignUpForm(),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  State<LoginScreen> createState() => _LoginScreenState();
 }
 
-// ---------------------------------------------------------------------
-// Shared glass decoration
-// ---------------------------------------------------------------------
-class GlassDecoration {
-  static BoxDecoration card() => BoxDecoration(
-        color: const Color(0xCC121826).withValues(alpha: 0.8),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: const Color(0xFF00E5FF).withValues(alpha: 0.25),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF00E5FF).withValues(alpha: 0.08),
-            blurRadius: 20,
-            spreadRadius: 0,
-          ),
-          BoxShadow(
-            color: const Color(0xFF00FFA3).withValues(alpha: 0.05),
-            blurRadius: 30,
-            spreadRadius: 0,
-          ),
-        ],
-      );
-
-  /// BoxDecoration variant used for the loading placeholder where a
-  /// `Decoration` is required (e.g. `Container.decoration`). Note that
-  /// `Container.decoration` cannot accept an `InputDecoration`.
-  static BoxDecoration loadingBox() => BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: const Color(0xFF00E5FF).withValues(alpha: 0.2),
-        ),
-      );
-
-  static InputDecoration inputDecoration(String label, {IconData? icon}) =>
-      InputDecoration(
-        labelText: label,
-        prefixIcon: icon != null
-            ? Icon(icon, color: const Color(0xFF00E5FF).withValues(alpha: 0.8))
-            : null,
-        filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.04),
-        labelStyle: const TextStyle(color: Colors.white70),
-        contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(
-            color: const Color(0xFF00E5FF).withValues(alpha: 0.2),
-          ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(
-            color: const Color(0xFF00E5FF).withValues(alpha: 0.25),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFF00FFA3), width: 1.5),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Colors.redAccent),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
-        ),
-      );
+class AuthScreen extends LoginScreen {
+  const AuthScreen({super.key});
 }
 
-// ---------------------------------------------------------------------
-// Sign In Form
-// ---------------------------------------------------------------------
-class _SignInForm extends StatefulWidget {
-  @override
-  State<_SignInForm> createState() => _SignInFormState();
-}
-
-class _SignInFormState extends State<_SignInForm> {
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
+class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _emailCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
+  final _nameCtrl = TextEditingController();
+
+  bool _isSignUp = false;
   bool _isLoading = false;
-  bool _isMagicLinkSent = false;
+  bool _obscurePassword = true;
+
+  List> _rtUnits = [];
+  String? _selectedRtId;
+  bool _loadingRts = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchRtUnits();
+  }
 
   @override
   void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
+    _emailCtrl.dispose();
+    _passwordCtrl.dispose();
+    _nameCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _signInWithPassword() async {
+  Future<void> _fetchRtUnits() async {
+    try {
+      final res = await Supabase.instance.client
+          .from('rt_units')
+          .select('id, name, code')
+          .order('name');
+      final list = List>.from(res);
+      if (mounted) {
+        setState(() {
+          _rtUnits = list;
+          if (list.isNotEmpty) {
+            _selectedRtId = list.first['id']?.toString();
+          }
+          _loadingRts = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _loadingRts = false);
+      }
+    }
+  }
+
+  void _showMessage(String text, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(text, style: const TextStyle(color: Colors.white)),
+        backgroundColor: isError ? const Color(0xFFFF3B5C) : const Color(0xFF00B894),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+    );
+  }
+
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
+
+    final supabase = Supabase.instance.client;
+    final email = _emailCtrl.text.trim();
+    final password = _passwordCtrl.text.trim();
+
     try {
-      await Supabase.instance.client.auth.signInWithPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-      );
-      // Auth state listener in main.dart will handle navigation
+      if (_isSignUp) {
+        final fullName = _nameCtrl.text.trim();
+        final res = await supabase.auth.signUp(
+          email: email,
+          password: password,
+          data: {
+            'full_name': fullName,
+            if (_selectedRtId != null) 'rt_id': _selectedRtId,
+          },
+        );
+        if (res.session == null) {
+          _showMessage('Pendaftaran berhasil! Silakan masuk dengan akun Anda.');
+          if (mounted) setState(() => _isSignUp = false);
+        } else {
+          _showMessage('Selamat datang di SMART RT, $fullName!');
+        }
+      } else {
+        await supabase.auth.signInWithPassword(
+          email: email,
+          password: password,
+        );
+      }
     } on AuthException catch (e) {
-      _showError(e.message);
+      _showMessage(e.message, isError: true);
     } catch (e) {
-      _showError('Terjadi kesalahan. Silakan coba lagi.');
+      _showMessage('Terjadi kesalahan: $e', isError: true);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
   Future<void> _sendMagicLink() async {
-    final email = _emailController.text.trim();
-    if (email.isEmpty) {
-      _showError('Masukkan email terlebih dahulu.');
+    final email = _emailCtrl.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      _showMessage('Masukkan alamat email yang valid terlebih dahulu.', isError: true);
       return;
     }
     setState(() => _isLoading = true);
     try {
-      await Supabase.instance.client.auth.signInWithOtp(
-        email: email,
-        shouldCreateUser: false,
-      );
-      setState(() => _isMagicLinkSent = true);
-      _showSuccess('Tautan ajaib telah dikirim ke email Anda.');
+      await Supabase.instance.client.auth.signInWithOtp(email: email);
+      _showMessage('Tautan ajaib telah dikirim ke $email. Cek kotak masuk Anda.');
     } on AuthException catch (e) {
-      _showError(e.message);
+      _showMessage(e.message, isError: true);
     } catch (e) {
-      _showError('Gagal mengirim tautan ajaib.');
+      _showMessage('Gagal mengirim tautan: $e', isError: true);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  void _showError(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.redAccent,
-      ),
-    );
-  }
-
-  void _showSuccess(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: const Color(0xFF00FFA3).withValues(alpha: 0.8),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: GlassDecoration.card(),
-      padding: const EdgeInsets.all(24),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Icon(
-              Icons.location_city,
-              size: 72,
-              color: const Color(0xFF00E5FF).withValues(alpha: 0.8),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Selamat Datang',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: Colors.white.withValues(alpha: 0.9),
-              ),
-            ),
-            const SizedBox(height: 20),
-            TextFormField(
-              controller: _emailController,
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
-              decoration:
-                  GlassDecoration.inputDecoration('Email', icon: Icons.email_outlined),
-              style: const TextStyle(color: Colors.white),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Email wajib diisi';
-                }
-                if (!value.contains('@')) {
-                  return 'Format email tidak valid';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _passwordController,
-              obscureText: true,
-              autofillHints: const [AutofillHints.password],
-              decoration:
-                  GlassDecoration.inputDecoration('Password', icon: Icons.lock_outline),
-              style: const TextStyle(color: Colors.white),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Password wajib diisi';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 24),
-            _buildGradientButton(
-              label: 'Masuk',
-              onPressed: _isLoading ? null : _signInWithPassword,
-              isLoading: _isLoading,
-            ),
-            const SizedBox(height: 12),
-            _buildOutlineButton(
-              label: 'Kirim Tautan Ajaib',
-              icon: Icons.auto_awesome,
-              onPressed: _isLoading ? null : _sendMagicLink,
-            ),
-            if (_isMagicLinkSent) ...[
-              const SizedBox(height: 16),
-              Text(
-                'Tautan ajaib telah dikirim. Silakan periksa kotak masuk email Anda.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: const Color(0xFF00FFA3).withValues(alpha: 0.9),
-                  fontWeight: FontWeight.w500,
+    const cyan = Color(0xFF00E5FF);
+    const emerald = Color(0xFF00FFA3);
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF090D16),
+      body: Stack(
+        children: [
+          // Ambient Futuristic Glow Orbs
+          Positioned(
+            top: -120,
+            left: -80,
+            child: Container(
+              width: 320,
+              height: 320,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [cyan.withValues(alpha: 0.22), Colors.transparent],
                 ),
               ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+            ),
+          ),
+          Positioned(
+            bottom: -140,
+            right: -90,
+            child: Container(
+              width: 360,
+              height: 360,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [emerald.withValues(alpha: 0.18), Colors.transparent],
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(24),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                      child: Container(
+                        padding: const EdgeInsets.all(28),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF121826).withValues(alpha: 0.78),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: cyan.withValues(alpha: 0.28),
+                            width: 1.2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: cyan.withValues(alpha: 0.08),
+                              blurRadius: 32,
+                              spreadRadius: 2,
+                            ),
+                          ],
+                        ),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 68,
+                                height: 68,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(20),
+                                  gradient: const LinearGradient(
+                                    colors: [cyan, emerald],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: cyan.withValues(alpha: 0.35),
+                                      blurRadius: 20,
+                                      offset: const Offset(0, 6),
+                                    ),
+                                  ],
+                                ),
+                                child: const Icon(
+                                  Icons.apartment_rounded,
+                                  color: Color(0xFF090D16),
+                                  size: 36,
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                              ShaderMask(
+                                shaderCallback: (bounds) => const LinearGradient(
+                                  colors: [Colors.white, cyan, emerald],
+                                ).createShader(bounds),
+                                child: const Text(
+                                  'SMART RT',
+                                  style: TextStyle(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 2.0,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                _isSignUp
+                                    ? 'Registrasi Mandiri Warga & Pengurus'
+                                    : 'Portal Digital Lingkungan Terpadu',
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.65),
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                              const SizedBox(height: 24),
 
-  Widget _buildGradientButton({
-    required String label,
-    required VoidCallback? onPressed,
-    required bool isLoading,
-  }) {
-    return Container(
-      height: 52,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF00E5FF), Color(0xFF00FFA3)],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF00E5FF).withValues(alpha: 0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+                              // Mode Switcher (Masuk / Daftar Akun)
+                              Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF090D16).withValues(alpha: 0.8),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.08),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: GestureDetector(
+                                        onTap: () => setState(() => _isSignUp = false),
+                                        child: AnimatedContainer(
+                                          duration: const Duration(milliseconds: 220),
+                                          padding: const EdgeInsets.symmetric(vertical: 10),
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(10),
+                                            gradient: !_isSignUp
+                                                ? const LinearGradient(colors: [cyan, emerald])
+                                                : null,
+                                          ),
+                                          child: Text(
+                                            'Masuk',
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              color: !_isSignUp
+                                                  ? const Color(0xFF090D16)
+                                                  : Colors.white70,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: GestureDetector(
+                                        onTap: () => setState(() => _isSignUp = true),
+                                        child: AnimatedContainer(
+                                          duration: const Duration(milliseconds: 220),
+                                          padding: const EdgeInsets.symmetric(vertical: 10),
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(10),
+                                            gradient: _isSignUp
+                                                ? const LinearGradient(colors: [cyan, emerald])
+                                                : null,
+                                          ),
+                                          child: Text(
+                                            'Daftar Akun',
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              color: _isSignUp
+                                                  ? const Color(0xFF090D16)
+                                                  : Colors.white70,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+
+                              if (_isSignUp) ...[
+                                TextFormField(
+                                  controller: _nameCtrl,
+                                  style: const TextStyle(color: Colors.white),
+                                  decoration: _inputDecoration(
+                                    label: 'Nama Lengkap',
+                                    icon: Icons.person_outline_rounded,
+                                  ),
+                                  validator: (v) => (_isSignUp && (v == null || v.trim().isEmpty))
+                                      ? 'Nama lengkap wajib diisi'
+                                      : null,
+                                ),
+                                const SizedBox(height: 14),
+                                if (!_loadingRts && _rtUnits.isNotEmpty) ...[
+                                  DropdownButtonFormField<String>(
+                                    value: _selectedRtId,
+                                    dropdownColor: const Color(0xFF161E31),
+                                    style: const TextStyle(color: Colors.white),
+                                    decoration: _inputDecoration(
+                                      label: 'Wilayah RT',
+                                      icon: Icons.location_city_rounded,
+                                    ),
+                                    items: _rtUnits
+                                        .map(
+                                          (rt) => DropdownMenuItem<String>(
+                                            value: rt['id'].toString(),
+                                            child: Text(rt['name']?.toString() ?? 'RT'),
+                                          ),
+                                        )
+                                        .toList(),
+                                    onChanged: (val) => setState(() => _selectedRtId = val),
+                                  ),
+                                  const SizedBox(height: 14),
+                                ],
+                              ],
+
+                              TextFormField(
+                                controller: _emailCtrl,
+                                keyboardType: TextInputType.emailAddress,
+                                style: const TextStyle(color: Colors.white),
+                                decoration: _inputDecoration(
+                                  label: 'Email',
+                                  icon: Icons.alternate_email_rounded,
+                                ),
+                                validator: (v) {
+                                  if (v == null || v.trim().isEmpty) return 'Email wajib diisi';
+                                  if (!v.contains('@')) return 'Format email tidak valid';
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 14),
+                              TextFormField(
+                                controller: _passwordCtrl,
+                                obscureText: _obscurePassword,
+                                style: const TextStyle(color: Colors.white),
+                                decoration: _inputDecoration(
+                                  label: 'Password',
+                                  icon: Icons.lock_outline_rounded,
+                                  suffix: IconButton(
+                                    icon: Icon(
+                                      _obscurePassword
+                                          ? Icons.visibility_off_outlined
+                                          : Icons.visibility_outlined,
+                                      color: Colors.white54,
+                                      size: 20,
+                                    ),
+                                    onPressed: () =>
+                                        setState(() => _obscurePassword = !_obscurePassword),
+                                  ),
+                                ),
+                                validator: (v) {
+                                  if (v == null || v.isEmpty) return 'Password wajib diisi';
+                                  if (v.length < 6) return 'Minimal 6 karakter';
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 22),
+
+                              SizedBox(
+                                width: double.infinity,
+                                height: 50,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(14),
+                                    gradient: const LinearGradient(colors: [cyan, emerald]),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: cyan.withValues(alpha: 0.3),
+                                        blurRadius: 16,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: ElevatedButton(
+                                    onPressed: _isLoading ? null : _submit,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.transparent,
+                                      shadowColor: Colors.transparent,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    child: _isLoading
+                                        ? const SizedBox(
+                                            width: 22,
+                                            height: 22,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2.5,
+                                              color: Color(0xFF090D16),
+                                            ),
+                                          )
+                                        : Text(
+                                            _isSignUp ? 'Daftar Sekarang' : 'Masuk ke SMART RT',
+                                            style: const TextStyle(
+                                              color: Color(0xFF090D16),
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 15,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                              ),
+
+                              if (!_isSignUp) ...[
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 46,
+                                  child: OutlinedButton.icon(
+                                    onPressed: _isLoading ? null : _sendMagicLink,
+                                    icon: const Icon(Icons.auto_awesome, size: 18, color: cyan),
+                                    label: const Text(
+                                      'Kirim Tautan Ajaib',
+                                      style: TextStyle(
+                                        color: cyan,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      side: BorderSide(color: cyan.withValues(alpha: 0.45)),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          disabledBackgroundColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        child: isLoading
-            ? const SizedBox(
-                height: 24,
-                width: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.black,
-                ),
-              )
-            : Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
-              ),
-      ),
     );
   }
 
-  Widget _buildOutlineButton({
+  InputDecoration _inputDecoration({
     required String label,
     required IconData icon,
-    required VoidCallback? onPressed,
+    Widget? suffix,
   }) {
-    return OutlinedButton.icon(
-      onPressed: onPressed,
-      icon: Icon(icon, color: const Color(0xFF00E5FF)),
-      label: Text(label, style: const TextStyle(color: Color(0xFF00E5FF))),
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(52),
-        side: BorderSide(
-          color: const Color(0xFF00E5FF).withValues(alpha: 0.5),
-          width: 1,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        backgroundColor: Colors.transparent,
+    const cyan = Color(0xFF00E5FF);
+    return InputDecoration(
+      labelText: label,
+      labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 14),
+      prefixIcon: Icon(icon, color: cyan, size: 20),
+      suffixIcon: suffix,
+      filled: true,
+      fillColor: const Color(0xFF090D16).withValues(alpha: 0.65),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: cyan, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFFF3B5C)),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFFF3B5C), width: 1.5),
       ),
     );
   }
 }
+class _SignInForm extends LoginScreen { const _SignInForm({super.key}); }
 
-// ---------------------------------------------------------------------
-// Sign Up Form
-// ---------------------------------------------------------------------
-class _SignUpForm extends StatefulWidget {
-  @override
-  State<_SignUpForm> createState() => _SignUpFormState();
-}
-
-class _SignUpFormState extends State<_SignUpForm> {
-  final _formKey = GlobalKey<FormState>();
-  final _fullNameController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  String? _selectedRtId;
-  bool _isLoading = false;
-  bool _isSubmitting = false;
-  String? _errorMessage;
-
-  /// Cached once in initState so selecting an RT (setState) does not
-  /// re-run the `rt_units` query nor drop the FutureBuilder back into
-  /// `ConnectionState.waiting` (which would flicker the dropdown).
-  late final Future<List<Map<String, dynamic>>> _rtUnitsFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    _rtUnitsFuture = _fetchRtUnits();
-  }
-
-  @override
-  void dispose() {
-    _fullNameController.dispose();
-    _emailController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
-
-  Future<List<Map<String, dynamic>>> _fetchRtUnits() async {
-    try {
-      final response = await Supabase.instance.client
-          .from('rt_units')
-          .select('id, name')
-          .order('name');
-      return List<Map<String, dynamic>>.from(response);
-    } catch (e) {
-      return [];
-    }
-  }
-
-  Future<void> _signUp() async {
-    if (!_formKey.currentState!.validate()) return;
-    if (_selectedRtId == null) {
-      setState(() => _errorMessage = 'Pilih RT terlebih dahulu.');
-      return;
-    }
-    setState(() {
-      _isSubmitting = true;
-      _errorMessage = null;
-    });
-    try {
-      // NOTE: `rt_id` in user metadata is advisory only. The server-side
-      // profile trigger MUST validate/authorize the requested RT (e.g. via a
-      // join code or admin approval) before writing profiles.rt_id so a
-      // client cannot self-assign an arbitrary RT.
-      await Supabase.instance.client.auth.signUp(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-        data: {
-          'full_name': _fullNameController.text.trim(),
-          'rt_id': _selectedRtId,
-        },
-      );
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Registrasi berhasil! Silakan periksa email untuk konfirmasi.',
-            ),
-            backgroundColor: Color(0xFF00FFA3),
-          ),
-        );
-        // Clear form
-        _fullNameController.clear();
-        _emailController.clear();
-        _passwordController.clear();
-        setState(() => _selectedRtId = null);
-        // Optionally switch to login tab
-        final tabController = DefaultTabController.of(context);
-        tabController.animateTo(0);
-      }
-    } on AuthException catch (e) {
-      setState(() => _errorMessage = e.message);
-    } catch (e) {
-      setState(() => _errorMessage = 'Terjadi kesalahan. Silakan coba lagi.');
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: GlassDecoration.card(),
-      padding: const EdgeInsets.all(24),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Icon(
-              Icons.person_add_alt_1,
-              size: 72,
-              color: const Color(0xFF00FFA3).withValues(alpha: 0.8),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Daftar Akun Baru',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: Colors.white.withValues(alpha: 0.9),
-              ),
-            ),
-            const SizedBox(height: 20),
-            TextFormField(
-              controller: _fullNameController,
-              decoration:
-                  GlassDecoration.inputDecoration('Nama Lengkap', icon: Icons.person_outline),
-              style: const TextStyle(color: Colors.white),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Nama lengkap wajib diisi';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            FutureBuilder<List<Map<String, dynamic>>>(
-              future: _rtUnitsFuture,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return Container(
-                    height: 56,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: GlassDecoration.loadingBox(),
-                    child: Row(
-                      children: [
-                        const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Color(0xFF00E5FF),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          'Memuat RT...',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.7),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-                if (snapshot.hasError || snapshot.data == null || snapshot.data!.isEmpty) {
-                  return Container(
-                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: Colors.red.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.redAccent.withValues(alpha: 0.5)),
-                    ),
-                    child: const Text(
-                      'Data RT tidak tersedia. Hubungi admin.',
-                      style: TextStyle(color: Colors.redAccent),
-                    ),
-                  );
-                }
-                final rtList = snapshot.data!;
-                // If no selection yet and list not empty, auto-select first item
-                // without triggering a build-time setState.
-                if (_selectedRtId == null && rtList.isNotEmpty) {
-                  _selectedRtId = rtList.first['id'] as String;
-                }
-                return DropdownButtonFormField<String>(
-                  value: _selectedRtId,
-                  items: rtList.map((rt) {
-                    return DropdownMenuItem<String>(
-                      value: rt['id'] as String,
-                      child: Text(
-                        rt['name'] as String,
-                        style: const TextStyle(color: Colors.white),
-                      ),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    setState(() => _selectedRtId = value);
-                  },
-                  decoration: GlassDecoration.inputDecoration(
-                    'Pilih RT',
-                    icon: Icons.home_work_outlined,
-                  ),
-                  dropdownColor: const Color(0xFF121826),
-                  iconEnabledColor: const Color(0xFF00E5FF),
-                  style: const TextStyle(color: Colors.white),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Pilih RT Anda';
-                    }
-                    return null;
-                  },
-                );
-              },
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _emailController,
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
-              decoration:
-                  GlassDecoration.inputDecoration('Email', icon: Icons.email_outlined),
-              style: const TextStyle(color: Colors.white),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Email wajib diisi';
-                }
-                if (!value.contains('@')) {
-                  return 'Format email tidak valid';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _passwordController,
-              obscureText: true,
-              autofillHints: const [AutofillHints.newPassword],
-              decoration:
-                  GlassDecoration.inputDecoration('Password', icon: Icons.lock_outline),
-              style: const TextStyle(color: Colors.white),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Password wajib diisi';
-                }
-                if (value.length < 6) {
-                  return 'Password minimal 6 karakter';
-                }
-                return null;
-              },
-            ),
-            if (_errorMessage != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                _errorMessage!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.redAccent),
-              ),
-            ],
-            const SizedBox(height: 24),
-            _buildSignUpButton(),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSignUpButton() {
-    return Container(
-      height: 52,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF00FFA3), Color(0xFF00E5FF)],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF00FFA3).withValues(alpha: 0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: ElevatedButton(
-        onPressed: _isSubmitting ? null : _signUp,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          disabledBackgroundColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        child: _isSubmitting
-            ? const SizedBox(
-                height: 24,
-                width: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.black,
-                ),
-              )
-            : const Text(
-                'Daftar Akun',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
-              ),
-      ),
-    );
-  }
-}

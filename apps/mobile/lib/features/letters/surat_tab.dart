@@ -250,7 +250,7 @@ class SuratTab extends ConsumerWidget {
     final (color, fg) = switch (status) {
       'BARU' => (Colors.orange, Colors.orange.shade800),
       'DIPROSES' => (Colors.blue, Colors.blue.shade800),
-      'DISETUJUI' => (Colors.teal, Colors.teal.shade800),
+      'DISETUJUI' => (Colors.cyanAccent, Colors.cyanAccent.shade800),
       'SELESAI' => (Colors.green, Colors.green.shade800),
       'DITOLAK' => (Colors.red, Colors.red.shade800),
       _ => (Colors.grey, Colors.grey.shade800),
@@ -647,3 +647,4 @@ class _SetupNotice extends StatelessWidget {
     );
   }
 }
+

@@ -252,10 +252,10 @@ class LaporanTab extends ConsumerWidget {
 
   Widget _statusChip(String status, String label) {
     final (color, fg) = switch (status) {
-      'BARU' => (Colors.orange, Colors.orange.shade800),
-      'DIPROSES' => (Colors.blue, Colors.blue.shade800),
-      'SELESAI' => (Colors.green, Colors.green.shade800),
-      _ => (Colors.grey, Colors.grey.shade800),
+      'BARU' => (Colors.orange, Colors.orange.shade700),
+      'DIPROSES' => (Colors.blue, Colors.blue.shade700),
+      'SELESAI' => (Colors.green, Colors.green.shade700),
+      _ => (Colors.grey, Colors.grey.shade700),
     };
     return Chip(
       label: Text(
@@ -664,3 +664,4 @@ class _ReportPhotoState extends ConsumerState<_ReportPhoto> {
     );
   }
 }
+

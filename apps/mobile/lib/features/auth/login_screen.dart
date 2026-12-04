@@ -144,7 +144,6 @@ class _LoginScreenState extends State<LoginScreen> {
       backgroundColor: const Color(0xFF090D16),
       body: Stack(
         children: [
-          // Ambient Futuristic Glow Orbs
           Positioned(
             top: -120,
             left: -80,
@@ -255,8 +254,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
                               const SizedBox(height: 24),
-
-                              // Mode Switcher (Masuk / Daftar Akun)
                               Container(
                                 padding: const EdgeInsets.all(4),
                                 decoration: BoxDecoration(
@@ -322,7 +319,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
                               const SizedBox(height: 20),
-
                               if (_isSignUp) ...[
                                 TextFormField(
                                   controller: _nameCtrl,
@@ -358,7 +354,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                   const SizedBox(height: 14),
                                 ],
                               ],
-
                               TextFormField(
                                 controller: _emailCtrl,
                                 keyboardType: TextInputType.emailAddress,
@@ -400,7 +395,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                 },
                               ),
                               const SizedBox(height: 22),
-
                               SizedBox(
                                 width: double.infinity,
                                 height: 50,
@@ -445,7 +439,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 ),
                               ),
-
                               if (!_isSignUp) ...[
                                 const SizedBox(height: 12),
                                 SizedBox(
@@ -517,5 +510,3 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
-class _SignInForm extends LoginScreen { const _SignInForm({super.key}); }
-

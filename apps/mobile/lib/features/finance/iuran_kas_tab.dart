@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/env.dart';
@@ -236,7 +236,7 @@ class _IuranKasTabState extends ConsumerState<IuranKasTab> {
       label: Text(
         label,
         style: TextStyle(
-          color: color.shade800,
+          color: color.shade700,
           fontWeight: FontWeight.w600,
           fontSize: 12,
         ),
@@ -352,7 +352,7 @@ class _IuranKasTabState extends ConsumerState<IuranKasTab> {
                     ? entry.description
                     : entry.category),
                 subtitle: Text(
-                  '${entry.category} • ${formatShortDate(entry.transactionDate)}',
+                  '${entry.category} â€¢ ${formatShortDate(entry.transactionDate)}',
                 ),
                 trailing: Text(
                   '${isIncome ? '+' : '-'} ${formatRupiah(entry.amount)}',
@@ -565,7 +565,7 @@ class _IuranKasTabState extends ConsumerState<IuranKasTab> {
               ),
               const SizedBox(height: 8),
               Text(
-                '${bill.title} (${bill.period}) • ${formatRupiah(bill.amount)}',
+                '${bill.title} (${bill.period}) â€¢ ${formatRupiah(bill.amount)}',
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),

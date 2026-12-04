@@ -270,13 +270,13 @@ class _SmartRtHomeScreenState extends ConsumerState<SmartRtHomeScreen> {
                   Icon(
                     Icons.badge_outlined,
                     size: 16,
-                    color: roleColor.shade700,
+                    color: roleColor,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     profile.roleLabel,
                     style: TextStyle(
-                      color: roleColor.shade700,
+                      color: roleColor,
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
                     ),
@@ -528,4 +528,5 @@ class _SmartRtHomeScreenState extends ConsumerState<SmartRtHomeScreen> {
 class PengurusHomeScreen extends SmartRtHomeScreen {
   const PengurusHomeScreen({super.key, required super.profile});
 }
+
 

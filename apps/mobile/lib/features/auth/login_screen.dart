@@ -23,7 +23,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _obscurePassword = true;
 
-  List> _rtUnits = [];
+  List<dynamic> _rtUnits = [];
   String? _selectedRtId;
   bool _loadingRts = true;
 
@@ -47,12 +47,13 @@ class _LoginScreenState extends State<LoginScreen> {
           .from('rt_units')
           .select('id, name, code')
           .order('name');
-      final list = List>.from(res);
+      final list = res as List<dynamic>;
       if (mounted) {
         setState(() {
           _rtUnits = list;
           if (list.isNotEmpty) {
-            _selectedRtId = list.first['id']?.toString();
+            final firstMap = Map<String, dynamic>.from(list.first as Map);
+            _selectedRtId = firstMap['id']?.toString();
           }
           _loadingRts = false;
         });
@@ -99,7 +100,7 @@ class _LoginScreenState extends State<LoginScreen> {
           _showMessage('Pendaftaran berhasil! Silakan masuk dengan akun Anda.');
           if (mounted) setState(() => _isSignUp = false);
         } else {
-          _showMessage('Selamat datang di SMART RT, $fullName!');
+          _showMessage('Selamat datang di SMART RT, ' + fullName + '!');
         }
       } else {
         await supabase.auth.signInWithPassword(
@@ -110,7 +111,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } on AuthException catch (e) {
       _showMessage(e.message, isError: true);
     } catch (e) {
-      _showMessage('Terjadi kesalahan: $e', isError: true);
+      _showMessage('Terjadi kesalahan: ' + e.toString(), isError: true);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -125,11 +126,11 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = true);
     try {
       await Supabase.instance.client.auth.signInWithOtp(email: email);
-      _showMessage('Tautan ajaib telah dikirim ke $email. Cek kotak masuk Anda.');
+      _showMessage('Tautan ajaib telah dikirim ke ' + email + '. Cek kotak masuk Anda.');
     } on AuthException catch (e) {
       _showMessage(e.message, isError: true);
     } catch (e) {
-      _showMessage('Gagal mengirim tautan: $e', isError: true);
+      _showMessage('Gagal mengirim tautan: ' + e.toString(), isError: true);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -341,14 +342,15 @@ class _LoginScreenState extends State<LoginScreen> {
                                       label: 'Wilayah RT',
                                       icon: Icons.location_city_rounded,
                                     ),
-                                    items: _rtUnits
-                                        .map(
-                                          (rt) => DropdownMenuItem<String>(
-                                            value: rt['id'].toString(),
-                                            child: Text(rt['name']?.toString() ?? 'RT'),
-                                          ),
-                                        )
-                                        .toList(),
+                                    items: _rtUnits.map((raw) {
+                                      final rt = Map<String, dynamic>.from(raw as Map);
+                                      final idStr = rt['id'].toString();
+                                      final labelStr = (rt['name'] ?? 'RT').toString();
+                                      return DropdownMenuItem<String>(
+                                        value: idStr,
+                                        child: Text(labelStr),
+                                      );
+                                    }).toList(),
                                     onChanged: (val) => setState(() => _selectedRtId = val),
                                   ),
                                   const SizedBox(height: 14),
